@@ -261,8 +261,9 @@ function parseML(rows){
       if(sku)v.it.push([normSku(sku),q]);else if(/alteração/i.test(v.st))v._alt=1;out.push(v);cur=v}
     else if(cur&&sku){const cid=String(r[C.id]).trim();
       if(cur._alt&&!cur._pula&&/cancelad|não entregue/i.test(String(r[C.st]))){cur._pula=1;continue}
-      cur.it.push([normSku(sku),q,cid]);(cur.ped??=[]).push(cid)}}
-  for(const v of out){delete v._alt;delete v._pula}
+      cur.it.push([normSku(sku),q,cid]);(cur.ped??=[]).push(cid);(cur._sts??=[]).push(String(r[C.st]||'').trim())}}
+  for(const v of out){const pac=String(v.st).match(/^Pacote de (\d+)/);if(pac&&v._sts?.length){const u=[...new Set(v._sts.filter(Boolean))];if(u.length===1||(u.length&&u.every(semCMV)))v.st=`${u[0]} · pacote de ${pac[1]} produtos`}
+    delete v._alt;delete v._pula;delete v._sts}
   return out;
 }
 const vlog=(m,cls='')=>{const d=document.createElement('div');d.className=cls;d.textContent=m;$('#vlog').prepend(d)};
