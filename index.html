@@ -102,7 +102,7 @@ body.auth>header,body.auth>div.band,body.auth>footer{display:none}#login{max-wid
       <button class="sm pri" id="vxls">Exportar Excel</button><button class="sm" id="vdir">Relatório para a diretoria</button>
     </div>
     <p class="small" id="vxlog"></p>
-    <dialog id="vdirdlg" aria-label="Relatório para a diretoria" style="width:min(1100px,96vw);max-height:94vh;padding:16px;border:1px solid var(--ink);background:var(--bg);color:var(--ink)"><div class="tools" style="margin-top:0"><b>Relatório para a diretoria</b><label style="display:flex;gap:8px;align-items:center">Período<select id="vdirper"></select></label><span style="flex:1"></span><button class="sm pri" id="vdirbaixar">Baixar imagem (PNG)</button><button class="sm" id="vdircopiar">Copiar imagem</button><button class="sm" id="vdirfechar">Fechar</button></div><p class="small" id="vdirmsg" aria-live="polite"></p><img id="vdirimg" alt="Relatório para a diretoria: vendas do Mercado Livre nos últimos 3 meses" style="width:100%;height:auto;display:block;border:1px solid var(--rule)"></dialog>
+    <dialog id="vdirdlg" aria-label="Relatório para a diretoria" style="width:min(1100px,96vw);max-height:94vh;padding:16px;border:1px solid var(--ink);background:var(--bg);color:var(--ink)"><div class="tools" style="margin-top:0"><b>Relatório para a diretoria</b><label style="display:flex;gap:8px;align-items:center">Período<select id="vdirper"></select></label><span style="flex:1"></span><button class="sm pri" id="vdirbaixar">Baixar imagem (PNG)</button><button class="sm" id="vdircopiar">Copiar imagem</button><button class="sm" id="vdirfechar">Fechar</button></div><p class="small" id="vdirmsg" aria-live="polite"></p><img id="vdirimg" alt="Relatório para a diretoria: vendas dos últimos 3 meses" style="width:100%;height:auto;display:block;border:1px solid var(--rule)"></dialog>
     <h2 id="vtit">Vendas</h2>
     <div class="bars" id="vbars"></div>
     <div class="scroll"><table id="tvend"></table></div>
@@ -546,19 +546,21 @@ $('#vxls').onclick=async()=>{const info=$('#vxlog');if(!window.XLSX){info.textCo
 
 /* ---------- relatório para a diretoria (imagem) ---------- */
 function dadosDiretoria(fimEsc){
-  const ml=S.vendas.filter(d=>d.canal==='ML').flatMap(d=>d.vendas||[]);if(!ml.length)return null;
+  const ml=S.vendas.flatMap(d=>(d.vendas||[]).map(v=>({...v,canal:d.canal})));if(!ml.length)return null;
   const meses=[...new Set(ml.map(v=>v.d.slice(0,7)))].sort();const ult0=ml.reduce((a,v)=>v.d>a?v.d:a,'');const um=meses[meses.length-1];const [uy,umm]=um.split('-').map(Number);const fechado=+ult0.slice(8)>=new Date(uy,umm,0).getDate();
   const padrao=fechado||meses.length<2?um:meses[meses.length-2];const fim=meses.includes(fimEsc)?fimEsc:padrao;
   const ms=[-2,-1,0].map(i=>addMonths(fim+'-01',i).slice(0,7));const vs=ml.filter(v=>ms.includes(v.d.slice(0,7)));
   const R=agrega(vs,v=>v.d.slice(0,7),'');const ult=ml.reduce((a,v)=>v.d>a?v.d:a,'');
+  const CH=['ML','SH'].filter(c=>vs.some(v=>v.canal===c));const RC=Object.fromEntries(CH.map(c=>[c,agrega(vs.filter(v=>v.canal===c),v=>v.d.slice(0,7),'')]));
+  const ultC=Object.fromEntries(CH.map(c=>[c,ml.filter(v=>v.canal===c).reduce((a,v)=>v.d>a?v.d:a,'')]));
   const pc={},prod={};for(const v of vs){if(semCMV(v.st))continue;const m=v.d.slice(0,7);for(const [s,q] of v.it){const [b,k]=unidade(s);const p=q*k;pc[m]=(pc[m]||0)+p;const o=prod[b]??={nome:nomeProd(s)||b,t:0};o.t+=p;o[m]=(o[m]||0)+p}}
   const L=ms.map(m=>{const o=R[m]||{n:0,un:0,liq:0,rec:0};const [y,mm]=m.split('-').map(Number);const nd=new Date(y,mm,0).getDate();const parc=ult.slice(0,7)===m&&+ult.slice(8)<nd;const dias=parc?+ult.slice(8):nd;
-    return{m,n:o.n,un:o.un,pecas:pc[m]||0,liq:o.liq,rec:o.rec,parc,ate:parc?ult:'',dias,vazio:!o.n}});
+    return{m,n:o.n,un:o.un,pecas:pc[m]||0,liq:o.liq,rec:o.rec,ch:Object.fromEntries(CH.map(c=>[c,RC[c][m]||{n:0,rec:0,liq:0}])),parc,ate:parc?ult:'',dias,vazio:!o.n}});
   const top=Object.entries(prod).sort((a,b)=>b[1].t-a[1].t).slice(0,5);
-  return{L,top,ult,meses,fim}}
+  return{L,top,ult,meses,fim,CH,ultC}}
 async function desenhaDiretoria(X){
   try{await Promise.all(['600 40px "Source Serif 4"','600 16px Inter','400 16px Inter','500 16px Inter'].map(f=>document.fonts.load(f)))}catch(e){}
-  const W=1200,H=2000,sc=2,cv=document.createElement('canvas');cv.width=W*sc;cv.height=H*sc;const c=cv.getContext('2d');c.scale(sc,sc);
+  const W=1200,H=2600,sc=2,cv=document.createElement('canvas');cv.width=W*sc;cv.height=H*sc;const c=cv.getContext('2d');c.scale(sc,sc);
   const INK='#121212',MUT='#5b6670',BR='#7a3e20',SL='#2e6f8e',SL2='#a9c4d2',RULE='#cdd7dc',PAN='#eef3f6',RED='#b3460c',OK='#2f7a4a';
   const SER='"Source Serif 4",Georgia,serif',SAN='Inter,system-ui,sans-serif';
   const T=(t,x,y,{f='400 16px',ff=SAN,cor=INK,al='left',bl='alphabetic'}={})=>{c.font=`${f} ${ff}`;c.fillStyle=cor;c.textAlign=al;c.textBaseline=bl;c.fillText(t,x,y)};
@@ -570,10 +572,11 @@ async function desenhaDiretoria(X){
   T('Velaro',P,72,{f:'600 34px',ff:SER,cor:BR});c.font=`600 34px ${SER}`;const wv=c.measureText('Velaro').width;
   ln(P+wv+16,46,P+wv+16,76,BR,2);T('Relatório para a diretoria',P+wv+30,68,{f:'600 15px',cor:MUT});
   T(`Gerado em ${br(hoje())}`,W-P,68,{f:'400 14px',cor:MUT,al:'right'});
-  T('Vendas no Mercado Livre: últimos 3 meses',P,134,{f:'600 40px',ff:SER});
-  T(`${nomeM(L[0].m)} a ${nomeM(L[2].m)}${ult3.parc?` (até ${br(ult3.ate)})`:''} · peças, unidades vendidas, faturamento bruto e líquido`,P,166,{f:'400 17px',cor:MUT});
+  const VARIOS=X.CH.length>1,NCH=X.CH.map(c=>CANAIS[c]).join(' e ');
+  T(VARIOS?'Vendas em marketplaces: últimos 3 meses':`Vendas no ${NCH||'Mercado Livre'}: últimos 3 meses`,P,134,{f:'600 40px',ff:SER});
+  T(`${VARIOS?NCH+' · ':''}${nomeM(L[0].m)} a ${nomeM(L[2].m)}${ult3.parc?` (até ${br(ult3.ate)})`:''} · peças, unidades vendidas, faturamento bruto e líquido`,P,166,{f:'400 17px',cor:MUT});
   ln(P,192,W-P,192,INK,2);
-  const MET=[['Peças','pecas',v=>intFmt(Math.round(v)),'unidades físicas enviadas (kits contam as peças)'],['Unidades vendidas','un',v=>intFmt(v),'unidades dos anúncios, sem canceladas e devolvidas'],['Faturamento bruto','rec',v=>brl(v),'receita por produtos, antes de tarifas, frete e cancelamentos'],['Faturamento líquido','liq',v=>brl(v),'repasse do Mercado Livre, já sem tarifas e frete']];
+  const MET=[['Peças','pecas',v=>intFmt(Math.round(v)),'unidades físicas enviadas (kits contam as peças)'],['Unidades vendidas','un',v=>intFmt(v),'unidades dos anúncios, sem canceladas e devolvidas'],['Faturamento bruto','rec',v=>brl(v),'receita por produtos, antes de tarifas, frete e cancelamentos'],['Faturamento líquido','liq',v=>brl(v),VARIOS?'repasse dos marketplaces, já sem tarifas, comissões e frete':'repasse do Mercado Livre, já sem tarifas e frete']];
   const GAP=26,NM=MET.length,cw=(W-2*P-(NM-1)*GAP)/NM,y0=214,ch=420;
   const wrap=(t,x,y,mw,o)=>{c.font=`${o.f} ${SAN}`;let l='';for(const w of t.split(' ')){const tt=l?l+' '+w:w;if(c.measureText(tt).width>mw&&l){T(l,x,y,o);y+=17;l=w}else l=tt}if(l)T(l,x,y,o)};
   MET.forEach(([nome,k,fmt,desc],i)=>{const x=P+i*(cw+GAP);
@@ -597,14 +600,19 @@ async function desenhaDiretoria(X){
     if(n==='Líquido sobre o bruto'){const d=vals[1]?(Math.round((vals[2]-vals[1])*10)/10||0):null;const tx=d==null?'—':`${d>0?'+':''}${d.toFixed(1).replace('.',',')} p.p. vs ${mesCurto(L[1].m)}`;T(tx,colR(4),y+27,{f:'600 14px',cor:d==null||Math.abs(d)<0.05?MUT:d<0?RED:OK,al:'right'})}else{
     const vp=varP(vals[2],vals[1]);T(fV(vp)+(vp==null?'':' vs '+mesCurto(L[1].m)),colR(4),y+27,{f:'600 14px',cor:vp==null?MUT:vp<0?RED:OK,al:'right'})}
     y+=40;ln(P,y,W-P,y)}
+  if(VARIOS){y+=52;T('Faturamento por canal',P,y,{f:'600 24px',ff:SER});y+=18;
+    c.fillStyle=PAN;c.fillRect(P,y,W-2*P,36);hdr.forEach((h,i)=>T(h,i?colR(i):P+12,y+24,{f:'600 14px',cor:MUT,al:i?'right':'left'}));y+=36;
+    for(const ch of X.CH)for(const [lb,k,f] of [['pedidos','n',v=>intFmt(v)],['bruto','rec',v=>brl(v)],['líquido','liq',v=>brl(v)]]){const vals=L.map(o=>o.ch[ch][k]||0);const b=k==='liq';
+      T(`${CANAIS[ch]} · ${lb}`,P+12,y+27,{f:b?'600 16px':'400 16px'});vals.forEach((v,i)=>T(L[i].vazio?'—':f(v),colR(i+1),y+27,{f:b?'600 16px':'400 16px',al:'right'}));
+      const vp=varP(vals[2],vals[1]);T(fV(vp)+(vp==null?'':' vs '+mesCurto(L[1].m)),colR(4),y+27,{f:'600 14px',cor:vp==null?MUT:vp<0?RED:OK,al:'right'});y+=40;ln(P,y,W-P,y,b?INK:RULE)}}
   y+=52;T('Produtos que mais venderam (em peças)',P,y,{f:'600 24px',ff:SER});y+=18;
   c.fillStyle=PAN;c.fillRect(P,y,W-2*P,36);['Produto',...L.map(o=>mesCurto(o.m)+(o.parc?'*':'')),'Total 3 meses'].forEach((h,i)=>T(h,i?colR(i):P+12,y+24,{f:'600 14px',cor:MUT,al:i?'right':'left'}));y+=36;
   if(!X.top.length){T('Sem vendas no período.',P+12,y+27,{cor:MUT});y+=40}
   for(const [cod,o] of X.top){let nm=`${cod}${o.nome&&o.nome!==cod?' · '+o.nome:''}`;c.font=`400 16px ${SAN}`;while(c.measureText(nm).width>380&&nm.length>4)nm=nm.slice(0,-2).trimEnd()+'…';if(nm.endsWith('……'))nm=nm.slice(0,-1);
     T(nm,P+12,y+27);L.forEach((m,i)=>T(intFmt(Math.round(o[m.m]||0)),colR(i+1),y+27,{al:'right'}));T(intFmt(Math.round(o.t)),colR(4),y+27,{f:'600 16px',al:'right'});y+=40;ln(P,y,W-P,y)}
-  y+=34;const notas=[`Fonte: relatórios de vendas do Mercado Livre importados no sistema${X.ult?`, último dia com vendas: ${br(X.ult)}`:''}. Só Mercado Livre.`,
-    'Faturamento bruto = Receita por produtos (BRL) do relatório do Mercado Livre, a mesma coluna Receita da aba Vendas.',
-    'Faturamento líquido = Total (BRL) do relatório do Mercado Livre: receita menos tarifas, frete e cancelamentos.',
+  y+=34;const notas=[`Fonte: vendas registradas no sistema. ${X.CH.map(c=>`${CANAIS[c]}: último dia com vendas ${br(X.ultC[c])}`).join('; ')}.`,
+    'Faturamento bruto = coluna Receita da aba Vendas: Receita por produtos no Mercado Livre e Valor Total do pedido na Shopee.',
+    'Faturamento líquido = Mercado Livre: Total (BRL), receita menos tarifas, frete e cancelamentos. Shopee: valor do pedido menos comissão e taxas.',
     'Unidades vendidas = unidades dos anúncios. Peças = unidades × peças por anúncio do cadastro de SKU (um kit de 3 conta 3 peças).'];
   if(ult3.parc)notas.push(`* ${nomeM(ult3.m)} ainda em andamento (vendas até ${br(ult3.ate)}): compare pela média por dia.`);
   if(L.some(o=>o.vazio))notas.push('— mês sem vendas importadas no sistema.');
