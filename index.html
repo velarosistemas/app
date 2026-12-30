@@ -553,7 +553,7 @@ function dadosDiretoria(fimEsc){
   const R=agrega(vs,v=>v.d.slice(0,7),'');const ult=ml.reduce((a,v)=>v.d>a?v.d:a,'');
   const CH=['ML','SH'].filter(c=>vs.some(v=>v.canal===c));const RC=Object.fromEntries(CH.map(c=>[c,agrega(vs.filter(v=>v.canal===c),v=>v.d.slice(0,7),'')]));
   const ultC=Object.fromEntries(CH.map(c=>[c,ml.filter(v=>v.canal===c).reduce((a,v)=>v.d>a?v.d:a,'')]));
-  const pc={},prod={};for(const v of vs){if(semCMV(v.st))continue;const m=v.d.slice(0,7);for(const [s,q] of v.it){const [b,k]=unidade(s);const p=q*k;pc[m]=(pc[m]||0)+p;const o=prod[b]??={nome:nomeProd(s)||b,t:0};o.t+=p;o[m]=(o[m]||0)+p}}
+  const pc={},prod={};for(const v of vs){if(semCMV(v.st))continue;const m=v.d.slice(0,7);for(const [s,q] of v.it){const [b,k]=unidade(s);const p=q;pc[m]=(pc[m]||0)+q*k;const o=prod[b]??={nome:nomeProd(s)||b,t:0};o.t+=p;o[m]=(o[m]||0)+p}}
   const L=ms.map(m=>{const o=R[m]||{n:0,un:0,liq:0,rec:0};const [y,mm]=m.split('-').map(Number);const nd=new Date(y,mm,0).getDate();const parc=ult.slice(0,7)===m&&+ult.slice(8)<nd;const dias=parc?+ult.slice(8):nd;
     return{m,n:o.n,un:o.un,pecas:pc[m]||0,liq:o.liq,rec:o.rec,ch:Object.fromEntries(CH.map(c=>[c,RC[c][m]||{n:0,rec:0,liq:0}])),parc,ate:parc?ult:'',dias,vazio:!o.n}});
   const top=Object.entries(prod).sort((a,b)=>b[1].t-a[1].t).slice(0,5);
@@ -574,9 +574,9 @@ async function desenhaDiretoria(X){
   T(`Gerado em ${br(hoje())}`,W-P,68,{f:'400 14px',cor:MUT,al:'right'});
   const VARIOS=X.CH.length>1,NCH=X.CH.map(c=>CANAIS[c]).join(' e ');
   T(VARIOS?'Vendas em marketplaces: últimos 3 meses':`Vendas no ${NCH||'Mercado Livre'}: últimos 3 meses`,P,134,{f:'600 40px',ff:SER});
-  T(`${VARIOS?NCH+' · ':''}${nomeM(L[0].m)} a ${nomeM(L[2].m)}${ult3.parc?` (até ${br(ult3.ate)})`:''} · peças, unidades vendidas, faturamento bruto e líquido`,P,166,{f:'400 17px',cor:MUT});
+  T(`${VARIOS?NCH+' · ':''}${nomeM(L[0].m)} a ${nomeM(L[2].m)}${ult3.parc?` (até ${br(ult3.ate)})`:''} · unidades vendidas, faturamento bruto e líquido`,P,166,{f:'400 17px',cor:MUT});
   ln(P,192,W-P,192,INK,2);
-  const MET=[['Peças','pecas',v=>intFmt(Math.round(v)),'unidades físicas enviadas (kits contam as peças)'],['Unidades vendidas','un',v=>intFmt(v),'unidades dos anúncios, sem canceladas e devolvidas'],['Faturamento bruto','rec',v=>brl(v),'receita por produtos, antes de tarifas, frete e cancelamentos'],['Faturamento líquido','liq',v=>brl(v),VARIOS?'repasse dos marketplaces, já sem tarifas, comissões e frete':'repasse do Mercado Livre, já sem tarifas e frete']];
+  const MET=[['Unidades vendidas','un',v=>intFmt(v),'unidades dos anúncios, sem canceladas e devolvidas'],['Faturamento bruto','rec',v=>brl(v),'receita por produtos, antes de tarifas, frete e cancelamentos'],['Faturamento líquido','liq',v=>brl(v),VARIOS?'repasse dos marketplaces, já sem tarifas, comissões e frete':'repasse do Mercado Livre, já sem tarifas e frete']];
   const GAP=26,NM=MET.length,cw=(W-2*P-(NM-1)*GAP)/NM,y0=214,ch=420;
   const wrap=(t,x,y,mw,o)=>{c.font=`${o.f} ${SAN}`;let l='';for(const w of t.split(' ')){const tt=l?l+' '+w:w;if(c.measureText(tt).width>mw&&l){T(l,x,y,o);y+=17;l=w}else l=tt}if(l)T(l,x,y,o)};
   MET.forEach(([nome,k,fmt,desc],i)=>{const x=P+i*(cw+GAP);
@@ -593,8 +593,8 @@ async function desenhaDiretoria(X){
   const colR=i=>[0,650,815,980,W-P-12][i];
   const hdr=['',...L.map(o=>nomeM(o.m)+(o.parc?'*':'')),'Variação'];
   c.fillStyle=PAN;c.fillRect(P,y,W-2*P,36);hdr.forEach((h,i)=>T(h,i?colR(i):P+12,y+24,{f:'600 14px',cor:MUT,al:i?'right':'left'}));y+=36;
-  const lp=(o)=>o.pecas?o.liq/o.pecas:0;
-  const LIN=[['Pedidos',o=>o.n,v=>intFmt(v)],['Unidades vendidas',o=>o.un,v=>intFmt(v)],['Peças',o=>o.pecas,v=>intFmt(Math.round(v))],['Faturamento bruto',o=>o.rec,v=>brl(v)],['Faturamento líquido',o=>o.liq,v=>brl(v)],['Líquido sobre o bruto',o=>o.rec?o.liq/o.rec*100:0,v=>v.toFixed(1).replace('.',',')+'%'],['Líquido por peça',lp,v=>brl(v)],['Líquido médio por dia',o=>o.liq/Math.max(1,o.dias),v=>brl(v)]];
+  const lp=(o)=>o.un?o.liq/o.un:0;
+  const LIN=[['Pedidos',o=>o.n,v=>intFmt(v)],['Unidades vendidas',o=>o.un,v=>intFmt(v)],['Faturamento bruto',o=>o.rec,v=>brl(v)],['Faturamento líquido',o=>o.liq,v=>brl(v)],['Líquido sobre o bruto',o=>o.rec?o.liq/o.rec*100:0,v=>v.toFixed(1).replace('.',',')+'%'],['Líquido por unidade',lp,v=>brl(v)],['Líquido médio por dia',o=>o.liq/Math.max(1,o.dias),v=>brl(v)]];
   for(const [n,fn,fmt] of LIN){const vals=L.map(fn);const b=n==='Faturamento líquido';
     T(n,P+12,y+27,{f:b?'600 16px':'400 16px'});vals.forEach((v,i)=>T(L[i].vazio?'—':fmt(v),colR(i+1),y+27,{f:b?'600 16px':'400 16px',al:'right'}));
     if(n==='Líquido sobre o bruto'){const d=vals[1]?(Math.round((vals[2]-vals[1])*10)/10||0):null;const tx=d==null?'—':`${d>0?'+':''}${d.toFixed(1).replace('.',',')} p.p. vs ${mesCurto(L[1].m)}`;T(tx,colR(4),y+27,{f:'600 14px',cor:d==null||Math.abs(d)<0.05?MUT:d<0?RED:OK,al:'right'})}else{
@@ -605,7 +605,7 @@ async function desenhaDiretoria(X){
     for(const ch of X.CH)for(const [lb,k,f] of [['pedidos','n',v=>intFmt(v)],['bruto','rec',v=>brl(v)],['líquido','liq',v=>brl(v)]]){const vals=L.map(o=>o.ch[ch][k]||0);const b=k==='liq';
       T(`${CANAIS[ch]} · ${lb}`,P+12,y+27,{f:b?'600 16px':'400 16px'});vals.forEach((v,i)=>T(L[i].vazio?'—':f(v),colR(i+1),y+27,{f:b?'600 16px':'400 16px',al:'right'}));
       const vp=varP(vals[2],vals[1]);T(fV(vp)+(vp==null?'':' vs '+mesCurto(L[1].m)),colR(4),y+27,{f:'600 14px',cor:vp==null?MUT:vp<0?RED:OK,al:'right'});y+=40;ln(P,y,W-P,y,b?INK:RULE)}}
-  y+=52;T('Produtos que mais venderam (em peças)',P,y,{f:'600 24px',ff:SER});y+=18;
+  y+=52;T('Produtos que mais venderam (em unidades)',P,y,{f:'600 24px',ff:SER});y+=18;
   c.fillStyle=PAN;c.fillRect(P,y,W-2*P,36);['Produto',...L.map(o=>mesCurto(o.m)+(o.parc?'*':'')),'Total 3 meses'].forEach((h,i)=>T(h,i?colR(i):P+12,y+24,{f:'600 14px',cor:MUT,al:i?'right':'left'}));y+=36;
   if(!X.top.length){T('Sem vendas no período.',P+12,y+27,{cor:MUT});y+=40}
   for(const [cod,o] of X.top){let nm=`${cod}${o.nome&&o.nome!==cod?' · '+o.nome:''}`;c.font=`400 16px ${SAN}`;while(c.measureText(nm).width>380&&nm.length>4)nm=nm.slice(0,-2).trimEnd()+'…';if(nm.endsWith('……'))nm=nm.slice(0,-1);
@@ -613,7 +613,7 @@ async function desenhaDiretoria(X){
   y+=34;const notas=[`Fonte: vendas registradas no sistema. ${X.CH.map(c=>`${CANAIS[c]}: último dia com vendas ${br(X.ultC[c])}`).join('; ')}.`,
     'Faturamento bruto = coluna Receita da aba Vendas: Receita por produtos no Mercado Livre e Valor Total do pedido na Shopee.',
     'Faturamento líquido = Mercado Livre: Total (BRL), receita menos tarifas, frete e cancelamentos. Shopee: valor do pedido menos comissão e taxas.',
-    'Unidades vendidas = unidades dos anúncios. Peças = unidades × peças por anúncio do cadastro de SKU (um kit de 3 conta 3 peças).'];
+    'Unidades vendidas = unidades dos anúncios, sem as canceladas e devolvidas.'];
   if(ult3.parc)notas.push(`* ${nomeM(ult3.m)} ainda em andamento (vendas até ${br(ult3.ate)}): compare pela média por dia.`);
   if(L.some(o=>o.vazio))notas.push('— mês sem vendas importadas no sistema.');
   for(const t of notas){T(t,P,y,{f:'400 13px',cor:MUT});y+=21}
